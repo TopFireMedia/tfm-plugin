@@ -4,6 +4,51 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.53.0
+
+**Stop loading Font Awesome twice on Elementor Pro sites.**
+
+Elementor Pro's assets-manager has its own Font Awesome Pro integration. When a
+kit id is set in Elementor > Settings > Integrations it enqueues
+`https://kit.fontawesome.com/<id>.js` as `font-awesome-pro`. We enqueued the same
+kit as `font-awesome`, so both loaded: the kit script executed twice and the
+browser pulled `pro-v4-shims`, `pro-v4-font-face` and `pro-v5-font-face` down
+twice each.
+
+Measured on tierraencantadafranchise.com, 4 Nov 2026: Font Awesome went from
+16 requests / 261 KB to 11 requests / 168 KB once ours was dropped, with every
+icon still rendering.
+
+`tfm_enqueue_scripts()` now skips our kit when `tfm_elementor_serves_font_awesome()`
+reports that Elementor Pro already has one configured. Elementor's is the copy
+kept, because the Elementor icon picker is wired to it.
+
+Surveyed across both VPSes before shipping:
+
+| | Sites |
+|---|---|
+| Both loading Font Awesome (fixed by this) | 26 |
+| Only the TFM plugin (unchanged) | 7 |
+| Only Elementor (unchanged) | 10 |
+| Neither | 36 |
+
+Of the 26, five are production: fmtfranchise, ivykidsfranchise,
+mosquitoandpestfranchise, salvationwellnessfranchise and tierraencantadafranchise.
+
+Every Elementor kit id on the fleet is `79c9dcfe2d`, the same kit this plugin
+hardcodes, so no site loses an icon by deferring to Elementor's copy. A site that
+ever needs ours as well can force it back:
+
+```php
+add_filter( 'tfm_elementor_serves_font_awesome', '__return_false' );
+```
+
+The decision reads the stored option rather than `wp_script_is()`, because
+Elementor Pro enqueues on `elementor/frontend/after_enqueue_scripts`, later than
+`wp_enqueue_scripts`, so the handle is not registered yet when ours runs.
+
+---
+
 ## 3.52.0
 
 **Paid-social leads can now be filed under the right CRM source.**

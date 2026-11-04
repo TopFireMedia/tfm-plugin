@@ -94,12 +94,55 @@ function tfm_output_accessibe_script() {
     echo "<script>\n(function(){\n  var s = document.createElement('script');\n  var h = document.querySelector('head') || document.body;\n  s.src = 'https://acsbapp.com/apps/app/dist/js/app.js';\n  s.async = true;\n  s.onload = function(){ acsbJS.init(" . $config_json . "); };\n  h.appendChild(s);\n})();\n</script>\n";
 }
 add_action('wp_footer', 'tfm_output_accessibe_script', 5);
+/**
+ * Is Elementor Pro already loading a Font Awesome kit?
+ *
+ * Elementor Pro's assets-manager has a Font Awesome Pro integration. When a kit
+ * id is set in Elementor > Settings > Integrations it enqueues
+ * https://kit.fontawesome.com/<id>.js on the handle `font-awesome-pro`, on
+ * elementor/frontend/after_enqueue_scripts. We enqueue the same kit on the
+ * handle `font-awesome`, so on any site where both are configured the browser
+ * downloads and executes the kit twice.
+ *
+ * Measured on tierraencantadafranchise.com, 4 Nov 2026: both were active with
+ * the *same* kit (79c9dcfe2d), which pulled pro-v4-shims, pro-v4-font-face and
+ * pro-v5-font-face down twice each. Dropping ours took Font Awesome from 16
+ * requests / 261 KB to 11 requests / 168 KB with every icon still rendering,
+ * because the two kits are byte-identical.
+ *
+ * Elementor's is the one kept: it is what the Elementor icon picker is wired to,
+ * so removing it would break icon selection in the editor.
+ *
+ * Deliberately decided from the stored option rather than wp_script_is(), since
+ * Elementor Pro enqueues later than wp_enqueue_scripts and the handle would not
+ * be registered yet when this runs.
+ *
+ * A site that genuinely needs ours as well (for example a different kit with
+ * icons Elementor's does not carry) can force it back:
+ *
+ *     add_filter( 'tfm_elementor_serves_font_awesome', '__return_false' );
+ */
+function tfm_elementor_serves_font_awesome() {
+    $serves = false;
+
+    if (defined('ELEMENTOR_PRO_VERSION')) {
+        $kit_id = get_option('elementor_font_awesome_pro_kit_id', '');
+        $serves  = is_string($kit_id) && '' !== trim($kit_id);
+    }
+
+    return (bool) apply_filters('tfm_elementor_serves_font_awesome', $serves);
+}
+
 function tfm_enqueue_scripts() {
     $settings = tfm_load_settings();
 
     // Font Awesome — loads site-wide; can be turned off on sites that don't use
     // Font Awesome icons (default on to preserve existing behavior).
-    if (!empty($settings['enable_font_awesome'])) {
+    //
+    // Skipped when Elementor Pro is already serving a Font Awesome kit, because
+    // otherwise both load and the browser fetches the kit twice. See
+    // tfm_elementor_serves_font_awesome().
+    if (!empty($settings['enable_font_awesome']) && !tfm_elementor_serves_font_awesome()) {
         wp_enqueue_script('font-awesome', 'https://kit.fontawesome.com/79c9dcfe2d.js', [], null, true);
     }
 
