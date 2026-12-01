@@ -4,6 +4,27 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.55.0
+
+**Block the processwebsitedata.com visitor-identification tag by default.**
+
+Rita's (ownaritasfranchise.com) loads `data.processwebsitedata.com/cscripts/<id>.js`,
+a de-anonymisation tag that pulls in LiveIntent (`liadm.com`), `usbrowserspeed.com`
+and `sitedataprocessing.com` to match visitors to identities. It was not in the
+service registry, so it ran before any consent choice and kept running after
+"Reject all": a headless test on 1 Dec 2026 chose essential-only and still found
+LiveIntent's `lidid` and `_lc2_fpi` cookies and a `usbrowserspeed.com` `tuid`.
+
+Ivy Kids loads the same tag and was blocking it, but only because someone had
+hand-added `processwebsitedata.com|advertising` as a custom pattern. A scan of the
+27 live sites we manage found it on those two and nowhere else.
+
+It is now a built-in **advertising** service, with the three downstream hosts as
+patterns too so the dynamic guard still catches them if the loader is renamed. Ivy's
+custom pattern is now redundant but harmless.
+
+---
+
 ## 3.54.0
 
 **Blocked videos show their thumbnail and a play button instead of a grey box.**

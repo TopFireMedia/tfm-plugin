@@ -115,6 +115,18 @@ class TFM_TC_Services {
 				// CDN hostname ever rotate.
 				'patterns' => array( 'ksrndkehqnwntyxlhgto.com', 'iconnode.com', '$wc_leads' ),
 			),
+			'visitor-identification' => array(
+				'label'    => 'Visitor identification (processwebsitedata / LiveIntent)',
+				'category' => 'advertising',
+				// A de-anonymisation tag: the processwebsitedata.com loader pulls in
+				// LiveIntent (liadm.com), usbrowserspeed.com and sitedataprocessing.com
+				// to match visitors to identities. Found running unblocked on Rita's
+				// (Dec 2026) - before any consent choice and after "reject all" -
+				// because only Ivy Kids had a hand-added custom pattern for it. The
+				// three downstream hosts are listed too, so the dynamic guard still
+				// catches them if the loader ever arrives under another name.
+				'patterns' => array( 'processwebsitedata.com', 'liadm.com', 'usbrowserspeed.com', 'sitedataprocessing.com' ),
+			),
 			'segment'           => array(
 				'label'    => 'Segment',
 				'category' => 'analytics',
