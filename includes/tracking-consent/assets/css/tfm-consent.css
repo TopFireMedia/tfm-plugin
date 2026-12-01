@@ -292,6 +292,107 @@
 	margin: 8px 0;
 }
 
+/* Blocked video poster: the video's thumbnail and a play button in place of
+   the grey consent box. Three-class selectors throughout, because Elementor
+   kits style `button` globally and a one-class rule loses to them (see the
+   3.38.1 banner fix). */
+.tfm-tc-placeholder.tfm-tc-poster {
+	position: relative;
+	display: flex;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	width: 100%;
+	aspect-ratio: 16 / 9;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	overflow: hidden;
+	box-sizing: border-box;
+	background-color: #111827;
+	background-position: center;
+	background-size: cover;
+	background-repeat: no-repeat;
+	color: #fff;
+}
+
+/* Inside a builder slot or a ratio box the parent already sets the size. */
+.tfm-tc-placeholder.tfm-tc-poster.tfm-tc-placeholder--embed,
+.tfm-tc-placeholder.tfm-tc-poster.tfm-tc-poster--fill {
+	aspect-ratio: auto;
+	height: 100%;
+	min-height: 160px;
+	gap: 0;
+}
+
+.tfm-tc-placeholder.tfm-tc-poster.tfm-tc-poster--fill {
+	position: absolute;
+	inset: 0;
+}
+
+.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-play {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	width: 72px;
+	height: 72px;
+	margin: 0;
+	padding: 0 0 0 4px;
+	border: 0;
+	border-radius: 50%;
+	background: rgba(17, 24, 39, 0.78);
+	color: #fff;
+	box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+	cursor: pointer;
+	transition: transform 0.15s ease, background-color 0.15s ease;
+}
+
+.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-play:hover,
+.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-play:focus-visible {
+	background: rgba(17, 24, 39, 0.92);
+	color: #fff;
+	transform: scale(1.06);
+}
+
+.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-play:focus-visible {
+	outline: 3px solid #fff;
+	outline-offset: 3px;
+}
+
+.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-poster-note {
+	position: absolute;
+	left: 0;
+	right: 0;
+	bottom: 0;
+	margin: 0;
+	padding: 18px 12px 8px;
+	background: linear-gradient(transparent, rgba(0, 0, 0, 0.7));
+	color: #fff;
+	font-size: 12px;
+	line-height: 1.4;
+	text-align: center;
+}
+
+/* Phone-width posters are ~190px tall; keep the note on one line and clear
+   of the play button. */
+@media (max-width: 600px) {
+	.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-play {
+		width: 56px;
+		height: 56px;
+	}
+
+	.tfm-tc-placeholder.tfm-tc-poster .tfm-tc-poster-note {
+		padding: 12px 8px 5px;
+		font-size: 10px;
+		line-height: 1.3;
+	}
+}
+
+iframe.tfm-tc-frame-blocked {
+	display: none !important;
+}
+
 /* Cookie declaration table */
 .tfm-tc-declaration {
 	width: 100%;

@@ -94,8 +94,15 @@
 			var cat = frame.getAttribute('data-tfm-tc-category');
 			var holder = frame.previousElementSibling;
 			if (cats[cat]) {
-				frame.src = frame.getAttribute('data-tfm-tc-src');
+				var src = frame.getAttribute('data-tfm-tc-src');
+				if (frame.getAttribute('data-tfm-tc-autoplay')) {
+					src += (src.indexOf('?') === -1 ? '?' : '&') + 'autoplay=1';
+					frame.setAttribute('allow', ((frame.getAttribute('allow') || '') + '; autoplay').replace(/^; /, ''));
+					frame.removeAttribute('data-tfm-tc-autoplay');
+				}
+				frame.src = src;
 				frame.removeAttribute('data-tfm-tc-src');
+				frame.classList.remove('tfm-tc-frame-blocked');
 				if (holder && holder.className.indexOf('tfm-tc-placeholder') !== -1) {
 					holder.parentNode.removeChild(holder);
 				}
@@ -103,6 +110,59 @@
 				addPlaceholder(frame, cat);
 			}
 		});
+	}
+
+	/* ------------------------------------------------------------------ *
+	 * Video posters
+	 *
+	 * A blocked video used to be a grey box of consent text, which reads
+	 * as a broken page - an agency audit of Ivy Kids called its three
+	 * testimonial videos "dead gray boxes". A visitor who wants to watch
+	 * the video is already asking for it, so show what it is - thumbnail
+	 * and play button - and treat the click as the consent it is.
+	 *
+	 * The thumbnail comes from i.ytimg.com, YouTube's static image host,
+	 * which sets no cookies; the player and its tracking still wait for
+	 * the click. Vimeo has no cookie-free thumbnail URL, so it gets the
+	 * same poster on a plain dark background.
+	 * ------------------------------------------------------------------ */
+
+	function videoInfo(url) {
+		if (!url) { return null; }
+		var s = String(url);
+		var yt = s.match(/(?:youtube(?:-nocookie)?\.com\/(?:embed\/|shorts\/|live\/|watch\?(?:.*&)?v=)|youtu\.be\/)([A-Za-z0-9_-]{11})/);
+		if (yt) {
+			return { provider: 'YouTube', thumb: 'https://i.ytimg.com/vi/' + yt[1] + '/hqdefault.jpg' };
+		}
+		if (/vimeo\.com\//.test(s)) { return { provider: 'Vimeo', thumb: '' }; }
+		return null;
+	}
+
+	function buildPoster(cat, video, onPlay) {
+		var holder = document.createElement('div');
+		holder.className = 'tfm-tc-placeholder tfm-tc-poster';
+		if (video.thumb) { holder.style.backgroundImage = 'url("' + video.thumb + '")'; }
+
+		var btn = document.createElement('button');
+		btn.type = 'button';
+		btn.className = 'tfm-tc-play';
+		btn.setAttribute('aria-label', cfg.videoBtn || 'Play video');
+		btn.innerHTML = '<svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true" focusable="false"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+
+		var note = document.createElement('p');
+		note.className = 'tfm-tc-poster-note';
+		note.textContent = (cfg.videoText || 'Playing this video loads it from %s, which may set cookies.').replace('%s', video.provider);
+
+		btn.addEventListener('click', function () {
+			if (onPlay) { onPlay(); }
+			var consent = readConsent();
+			var cats = consent ? consent.cats : defaultCats();
+			cats[cat] = true;
+			api.save(cats, 'save_preferences');
+		});
+		holder.appendChild(btn);
+		holder.appendChild(note);
+		return holder;
 	}
 
 	function buildPlaceholder(cat) {
@@ -126,7 +186,22 @@
 	}
 
 	function addPlaceholder(frame, cat) {
-		frame.parentNode.insertBefore(buildPlaceholder(cat), frame);
+		var video = videoInfo(frame.getAttribute('data-tfm-tc-src'));
+		if (!video) {
+			frame.parentNode.insertBefore(buildPlaceholder(cat), frame);
+			return;
+		}
+		var poster = buildPoster(cat, video, function () {
+			// The click is a request to watch this video, so start it.
+			frame.setAttribute('data-tfm-tc-autoplay', '1');
+		});
+		// An absolutely positioned frame sits in a ratio box its parent
+		// provides; anything else gets the poster's own 16:9 box.
+		if (window.getComputedStyle && getComputedStyle(frame).position === 'absolute') {
+			poster.className += ' tfm-tc-poster--fill';
+		}
+		frame.classList.add('tfm-tc-frame-blocked');
+		frame.parentNode.insertBefore(poster, frame);
 	}
 
 	/* ------------------------------------------------------------------ *
@@ -151,14 +226,41 @@
 		videopress: 'https://videopress.com/embed/'
 	};
 
-	function embedCategory(widget) {
+	function widgetSettings(widget) {
 		var raw = widget.getAttribute('data-settings');
-		if (!raw) { return ''; }
-		var settings;
-		try { settings = JSON.parse(raw); } catch (e) { return ''; }
+		if (!raw) { return null; }
+		try { return JSON.parse(raw); } catch (e) { return null; }
+	}
+
+	function embedCategory(widget) {
+		var settings = widgetSettings(widget);
+		if (!settings) { return ''; }
 		// Self-hosted video is served from this domain and never blocked.
 		var probe = EMBED_PROBES[settings.video_type];
 		return probe ? matchCategory(probe) : '';
+	}
+
+	function embedVideo(widget) {
+		var settings = widgetSettings(widget);
+		return settings ? videoInfo(settings[settings.video_type + '_url']) : null;
+	}
+
+	/**
+	 * Ask the builder to start the player it is about to create. Elementor
+	 * reads the widget's settings when the provider API arrives, which is
+	 * after consent, so setting autoplay now takes effect on that build.
+	 * The click that granted consent counts as the user gesture browsers
+	 * require for autoplay with sound.
+	 */
+	function requestAutoplay(widget) {
+		var settings = widgetSettings(widget);
+		if (!settings) { return; }
+		settings.autoplay = 'yes';
+		widget.setAttribute('data-settings', JSON.stringify(settings));
+		if (window.jQuery) {
+			var cached = window.jQuery(widget).data('settings');
+			if (cached && typeof cached === 'object') { cached.autoplay = 'yes'; }
+		}
 	}
 
 	function findEmbedPlaceholder(target) {
@@ -188,7 +290,10 @@
 			// Only stand in while the container is genuinely empty; once a
 			// player exists there is nothing left to explain.
 			if (!holder && !target.children.length) {
-				holder = buildPlaceholder(cat);
+				var video = embedVideo(widget);
+				holder = video
+					? buildPoster(cat, video, function () { requestAutoplay(widget); })
+					: buildPlaceholder(cat);
 				holder.className += ' tfm-tc-placeholder--embed';
 				target.appendChild(holder);
 				// The container is auto-height; its parent is what carries the

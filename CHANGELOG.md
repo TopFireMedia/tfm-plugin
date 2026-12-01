@@ -4,6 +4,39 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.54.0
+
+**Blocked videos show their thumbnail and a play button instead of a grey box.**
+
+While a visitor has not allowed functional cookies, YouTube and Vimeo embeds are
+held back, and the stand-in was a grey dashed box reading "This embedded content
+is blocked until you allow the related cookies." An agency audit of Ivy Kids
+(Nov 2026) described its three testimonial videos as "dead gray boxes where
+franchisee validation should appear", and read them as a broken page.
+
+A blocked video now shows a poster: the video's thumbnail, a play button and a
+one-line note that playing it loads the video from YouTube (or Vimeo). Clicking
+play grants the functional category, exactly as "Allow and load" did, and starts
+that video. Blocked iframes ask for `autoplay=1`; Elementor video widgets have
+`autoplay` set in their settings before the provider API arrives, which is when
+Elementor builds the player. The click is the user gesture browsers require for
+autoplay with sound.
+
+Thumbnails come from `i.ytimg.com`, YouTube's static image host, which sets no
+cookies; the player and its tracking still wait for the click. Vimeo has no
+cookie-free thumbnail URL, so its poster is a plain dark background. Non-video
+embeds (maps, chat) keep the existing text placeholder.
+
+Tested on ivykidsfranchise.com (three homepage carousel videos, one on About Us)
+at desktop and phone width: thumbnails render, the play button loads the player,
+and the About Us video starts on the first click.
+
+Note for anyone testing: Elementor's lazy-background rule blanks every
+`background-image` inside a section until it scrolls into view, so a poster read
+before scrolling reports `background-image: none`. That is Elementor, not this.
+
+---
+
 ## 3.53.0
 
 **Stop loading Font Awesome twice on Elementor Pro sites.**
