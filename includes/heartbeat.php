@@ -354,9 +354,39 @@ function tfm_heartbeat_stale_env_refs() {
     );
 }
 
+/**
+ * Fleet monitoring covers only sites TFM hosts (Dec 2026). The relay decides,
+ * from the host lists our servers send it nightly, and answers a heartbeat from
+ * any other site with `monitored: false`. The site then goes quiet: no
+ * heartbeats and no event alerts until this option's timestamp passes. It
+ * re-checks once a day with a minimal payload, so a site that moves onto our
+ * servers turns itself back on within a day of the nightly host-list sync.
+ * Plugin updates are unaffected.
+ */
+const TFM_MONITORING_PAUSE_OPTION = 'tfm_monitoring_paused_until';
+
+/** True while the relay has said this site is not monitored. */
+function tfm_monitoring_paused() {
+    return (int) get_option(TFM_MONITORING_PAUSE_OPTION, 0) > time();
+}
+
 function tfm_send_heartbeat() {
     $endpoint = tfm_heartbeat_endpoint();
     if (empty($endpoint)) {
+        return;
+    }
+    if (tfm_monitoring_paused()) {
+        return;
+    }
+    // Set (but expired) means the relay last said "not monitored": this is the
+    // daily re-check, so send only what identifies the site.
+    if ((int) get_option(TFM_MONITORING_PAUSE_OPTION, 0) > 0) {
+        tfm_heartbeat_post($endpoint, array(
+            'site_url'       => home_url(),
+            'site_name'      => html_entity_decode(get_bloginfo('name'), ENT_QUOTES),
+            'plugin_version' => defined('TFM_PLUGIN_VERSION') ? TFM_PLUGIN_VERSION : '',
+            'timestamp'      => current_time('mysql'),
+        ));
         return;
     }
 
@@ -421,11 +451,29 @@ function tfm_send_heartbeat() {
         'timestamp'      => current_time('mysql'),
     );
 
-    wp_remote_post($endpoint, array(
-        'timeout'   => 5,
-        'blocking'  => false,
+    tfm_heartbeat_post($endpoint, $payload);
+}
+
+/**
+ * Send a heartbeat and act on the relay's answer. Blocking, because the answer
+ * matters now; it runs from WP-Cron, never inside a visitor's page load.
+ * Network errors change nothing: the site keeps its current state and tries
+ * again on the next run.
+ */
+function tfm_heartbeat_post($endpoint, $payload) {
+    $resp = wp_remote_post($endpoint, array(
+        'timeout'   => 10,
         'headers'   => array('Content-Type' => 'application/json'),
         'body'      => wp_json_encode($payload),
         'sslverify' => true,
     ));
+    if (is_wp_error($resp) || (int) wp_remote_retrieve_response_code($resp) !== 200) {
+        return;
+    }
+    $body = json_decode((string) wp_remote_retrieve_body($resp), true);
+    if (is_array($body) && array_key_exists('monitored', $body) && false === $body['monitored']) {
+        update_option(TFM_MONITORING_PAUSE_OPTION, time() + DAY_IN_SECONDS, false);
+    } elseif (false !== get_option(TFM_MONITORING_PAUSE_OPTION, false)) {
+        delete_option(TFM_MONITORING_PAUSE_OPTION);
+    }
 }

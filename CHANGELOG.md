@@ -4,6 +4,29 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.57.0
+
+**Sites we do not host stop reporting to fleet monitoring.**
+
+Fleet monitoring now covers only sites on TFM's own servers. The relay decides,
+using the host lists both servers send it nightly, and answers a heartbeat from
+any other site with `monitored: false`. Until now the heartbeat was sent
+fire-and-forget, so the site could never hear that answer, and handed-off sites
+(39 on 3 Dec 2026, including laptop copies and host staging URLs) kept sending
+their plugin and theme inventory every 20 minutes.
+
+The heartbeat now waits for the reply (it runs from WP-Cron, never during a page
+view). On `monitored: false` the site pauses for a day: no heartbeats and no
+event alerts. It then re-checks with only its URL, name and plugin version. The
+re-check is daily rather than weekly because a newly launched site is not on the
+host list until the next nightly sync, and a week of silence after launch would
+be the wrong trade. A network error changes nothing, and a normal reply clears the
+pause, so a site that moves onto our servers turns itself back on.
+
+Plugin updates are unaffected.
+
+---
+
 ## 3.56.0
 
 **New SEO Lead role, between Editor and Administrator.**

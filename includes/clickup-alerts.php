@@ -66,6 +66,10 @@ function tfm_clickup_alert_on_log($entry) {
     if (empty($relay)) {
         return; // relay not configured — alerting disabled
     }
+    // Not hosted by TFM: the relay has told this site it is not monitored.
+    if (function_exists('tfm_monitoring_paused') && tfm_monitoring_paused()) {
+        return;
+    }
 
     // Anti-flood: at most one alert per action+actor per window (default 5 min),
     // so a brute-force login burst doesn't create 100 tasks.
