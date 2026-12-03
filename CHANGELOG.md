@@ -4,6 +4,46 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.56.0
+
+**New SEO Lead role, between Editor and Administrator.**
+
+The SEO team has been working through the shared `analytics@` login. This adds a
+named-account role for them (ClickUp 1k5qv5z1urg): Editor, plus menus and widgets
+(`edit_theme_options`), Rank Math Titles & Meta, per-page title, description and
+schema, and redirections. It never gets `manage_options`, file editing, plugin,
+theme, core or user management, or the TFM settings screen, which holds the
+sitewide tracking and consent scripts.
+
+Three things the team needs are locked to Administrator in code, so each is opened
+as narrowly as possible:
+
+- **Elementor Custom Code** maps all of its permissions to `manage_options`. The role
+  gets that only for checks about a single snippet that targets specific pages, and
+  on the Custom Code screens. Saving "Entire site", "All pages" or any other broad
+  condition is refused with a message in the publish dialog, and existing sitewide
+  snippets cannot be opened, so sitewide scripts stay with Web Dev.
+- **Clear Files & Data** lives on Elementor's Tools screen beside Replace URL and
+  Recreate Kit. Rather than open that screen, Tools > Clear Elementor CSS runs the
+  same clear and nothing else.
+- **The activity log** is now readable at Tools > Activity Log by the role. Purging
+  stays with administrators.
+
+**Two-factor is required.** With the Two Factor plugin active, an SEO Lead who has
+not set up a method is sent to their profile until they do. Without that plugin the
+requirement cannot be enforced, so install it wherever an SEO Lead account exists.
+
+Elementor's Theme Builder dashboard stays admin-only because it carries the Kit
+importer; headers, footers and popups are edited from Templates and the Elementor
+editor, including display conditions and revisions.
+
+Tested on ele.tfmstaging.com in a real browser as a throwaway SEO Lead: 14 allowed
+screens opened, 20 blocked ones were refused (including `options.php` with a forged
+`post_type`), a page-specific schema snippet published and rendered only on its page,
+and the activity log recorded the account's sign-ins and edits.
+
+---
+
 ## 3.55.0
 
 **Block the processwebsitedata.com visitor-identification tag by default.**

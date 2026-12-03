@@ -1957,16 +1957,17 @@ function tfm_render_news_settings_page() {
 
 // Render logs page
 function tfm_render_logs_page() {
-    // Verify user capabilities
-    if (!current_user_can('manage_options')) {
+    // Administrators, plus the read-only SEO Lead role (includes/seo-lead-role.php).
+    $can_manage = current_user_can('manage_options');
+    if (!$can_manage && !current_user_can('tfm_view_activity_log')) {
         wp_die(__('You do not have sufficient permissions to access this page.'));
     }
 
     global $tfm_logger;
     $settings = tfm_load_settings();
     
-    // Handle log purge action
-    if (isset($_POST['purge_logs'])) {
+    // Handle log purge action (administrators only)
+    if ($can_manage && isset($_POST['purge_logs'])) {
         // Verify nonce
         if (!isset($_POST['_wpnonce']) || !wp_verify_nonce($_POST['_wpnonce'], 'tfm_purge_logs')) {
             wp_die(__('Security check failed. Please try again.'));
@@ -2017,7 +2018,9 @@ function tfm_render_logs_page() {
     $win_end     = $log_offset + count($raw_logs);
     $has_newer   = $log_offset > 0;
     $has_older   = $win_end < $total_logs;
-    $base_url    = admin_url('admin.php?page=tfm-activity-logs');
+    // Same page the viewer is on: admins use tfm-activity-logs, SEO Leads the Tools copy.
+    $log_page    = (isset($_GET['page']) && $_GET['page'] === 'tfm-seo-activity-log') ? 'tfm-seo-activity-log' : 'tfm-activity-logs';
+    $base_url    = admin_url('admin.php?page=' . $log_page);
     $newer_url   = $base_url . '&log_offset=' . max(0, $log_offset - $per_page);
     $older_url   = $base_url . '&log_offset=' . ($log_offset + $per_page);
     $tfm_log_pagination = function () use ($win_start, $win_end, $total_logs, $has_newer, $has_older, $newer_url, $older_url) {
@@ -2086,10 +2089,12 @@ function tfm_render_logs_page() {
                     <?php endforeach; ?>
                 </select>
 
+                <?php if ($can_manage): ?>
                 <form method="post" style="margin-left:auto;">
                     <?php wp_nonce_field('tfm_purge_logs'); ?>
                     <input type="submit" name="purge_logs" class="button button-secondary" value="Purge Old Logs" onclick="return confirm('Are you sure you want to purge old logs?');">
                 </form>
+                <?php endif; ?>
             </div>
 
             <?php $tfm_log_pagination(); ?>
