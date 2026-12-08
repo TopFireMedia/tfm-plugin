@@ -2251,7 +2251,12 @@ function tfm_sanitize_settings($input) {
     $sanitized['enable_shortcodes'] = isset($input['enable_shortcodes']);
     $sanitized['enable_logging'] = isset($input['enable_logging']);
     $sanitized['enable_userway'] = isset($input['enable_userway']);
-    $sanitized['enable_news'] = isset($input['enable_news']);
+    // News is switched on and off from its own screen (the news_only branch
+    // above). The main settings form never posts enable_news, so reading its
+    // absence as "off" silently disabled News, and hid every News item, whenever
+    // anyone saved the main page. Keep the stored value instead.
+    $stored_settings = tfm_load_settings();
+    $sanitized['enable_news'] = !empty($stored_settings['enable_news']);
     $sanitized['enable_whatconverts'] = isset($input['enable_whatconverts']);
     $sanitized['defer_scripts'] = isset($input['defer_scripts']);
     $sanitized['defer_handles'] = sanitize_text_field($input['defer_handles'] ?? '');

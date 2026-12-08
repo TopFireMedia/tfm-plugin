@@ -4,6 +4,24 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.57.1
+
+**Saving the main settings page no longer switches News off.**
+
+The News feature has its own settings screen, and the main TFM Custom Functions
+form never includes the News checkbox. The settings sanitiser read that missing
+checkbox as "off", so every save of the main page quietly disabled News. With
+News off the `tfm_news` post type is not registered, the News widget renders
+nothing, and every News item disappears from the site, although none of them is
+deleted.
+
+This happened on Rita's in December 2026: about 18 press items vanished from
+/press/ after an ordinary settings save. The main page now keeps the stored News
+value, and only the News Settings screen changes it. No other setting had the
+same gap.
+
+---
+
 ## 3.57.0
 
 **Sites we do not host stop reporting to fleet monitoring.**
