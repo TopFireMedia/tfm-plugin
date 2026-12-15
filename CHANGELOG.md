@@ -4,6 +4,25 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.58.0
+
+**The HTML sitemap stops linking to gated thank-you pages.**
+
+The `[tfm_sitemap]` page already hid pages the noindex module catches, but that
+module only matches tight slugs such as `thank-you` or `thank-you-download`. Ivy
+Kids' /site-map/ linked straight to two download thank-you pages with longer slugs
+(`thank-you-breaking-down-page` and `thank-you-from-corporate-to-franchise-ownership`),
+so visitors could reach the PDFs without filling in the form. Michael flagged it
+in the December 2026 SEO review.
+
+The sitemap now also hides any page whose slug starts with thank-you, whatever
+follows, and any page or post the active SEO plugin (Rank Math or Yoast) is set
+to noindex. The noindex module itself is unchanged: hiding a page from the HTML
+sitemap costs nothing, while wrongly deindexing one costs traffic, so only the
+sitemap gets the wider match.
+
+---
+
 ## 3.57.1
 
 **Saving the main settings page no longer switches News off.**

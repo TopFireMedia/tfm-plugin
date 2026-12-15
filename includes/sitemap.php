@@ -96,7 +96,19 @@ function tfm_sitemap_metabox_callback($post) {
  * Sitemap" checkbox, which meant remembering to tick a box on every site for pages
  * the plugin had already classified. The two now agree by default.
  *
- * Pages only — the noindex module never applies to posts, so neither does this.
+ * Two further rules, added in 3.58.0 after Ivy Kids' /site-map/ linked straight to
+ * two gated-download thank-you pages (slugs 'thank-you-breaking-down-page' and
+ * 'thank-you-from-corporate-to-franchise-ownership'), letting visitors skip the forms:
+ *
+ *   - Any page whose slug STARTS with thank-you is hidden, whatever follows. The
+ *     noindex module stays deliberately tight because wrongly deindexing a page costs
+ *     traffic; leaving a page out of the HTML sitemap costs nothing, so the wider
+ *     match is safe here and only here.
+ *   - Any page or post the active SEO plugin is told to noindex (Rank Math or Yoast,
+ *     per-post setting) is hidden. A page the site asks search engines to ignore
+ *     should not be linked from the site's own sitemap.
+ *
+ * Slug rules apply to pages only. The SEO-plugin rule applies to every post type.
  * The front page is always kept, matching tfm_is_noindex_utility_page().
  *
  * Opt a site out entirely:
@@ -119,27 +131,66 @@ function tfm_sitemap_filter_noindexed($posts) {
         return $posts;
     }
 
-    // Guard in case the noindex module is ever unhooked or loaded conditionally.
-    if (!function_exists('tfm_is_noindex_utility_post')) {
-        return $posts;
-    }
-
     $front_id = (int) get_option('page_on_front');
+
+    // The sitemap queries skip the meta cache; prime it once so the SEO-plugin check
+    // below costs one query rather than one per post.
+    $ids = array_filter(array_map(function ($p) {
+        return is_object($p) && !empty($p->ID) ? (int) $p->ID : 0;
+    }, $posts));
+    if ($ids) {
+        update_meta_cache('post', $ids);
+    }
 
     $kept = array_filter($posts, function ($post) use ($front_id) {
         if (!is_object($post) || empty($post->ID)) {
             return true;
         }
-        if (!isset($post->post_type) || $post->post_type !== 'page') {
-            return true;
-        }
         if ((int) $post->ID === $front_id) {
             return true;
         }
-        return !tfm_is_noindex_utility_post($post->ID);
+        if (tfm_sitemap_seo_plugin_noindexed($post->ID)) {
+            return false;
+        }
+        if (!isset($post->post_type) || $post->post_type !== 'page') {
+            return true;
+        }
+        if (preg_match('/^thank[-_]?you([-_]|$)/i', (string) $post->post_name)) {
+            return false;
+        }
+        // Guard in case the noindex module is ever unhooked or loaded conditionally.
+        if (function_exists('tfm_is_noindex_utility_post') && tfm_is_noindex_utility_post($post->ID)) {
+            return false;
+        }
+        return true;
     });
 
     return array_values($kept);
+}
+
+/**
+ * Has the active SEO plugin been told to noindex this post?
+ *
+ * Reads the per-post setting only, and only for a plugin that is actually running:
+ * leftover meta from a deactivated plugin no longer controls the robots tag, so it
+ * should not control the sitemap either.
+ *
+ * @param int $post_id Post ID.
+ * @return bool
+ */
+function tfm_sitemap_seo_plugin_noindexed($post_id) {
+    if (class_exists('RankMath')) {
+        $robots = get_post_meta($post_id, 'rank_math_robots', true);
+        if (is_array($robots) && in_array('noindex', $robots, true)) {
+            return true;
+        }
+    }
+    if (defined('WPSEO_VERSION')) {
+        if ((string) get_post_meta($post_id, '_yoast_wpseo_meta-robots-noindex', true) === '1') {
+            return true;
+        }
+    }
+    return false;
 }
 
 function tfm_sitemap_get_posts($post_type, $args = []) {
