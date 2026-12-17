@@ -248,6 +248,19 @@ add_action('wp_head', function() {
     }
     add_shortcode('email', 'tfm_email_shortcode');
 
+    // The bare address, for places [email] cannot go: inside a mailto: href, or as
+    // the text of a link that already exists. [email] renders a complete <a>, so
+    // `<a href="mailto:[email]">[email]</a>` produced a link inside a link with
+    // HTML in its href - found on four hosted sites in the Dec 2026 audit and on
+    // the Strand Salon build. Use `mailto:[email_address]` there instead.
+    function tfm_email_address_shortcode() {
+        $settings = tfm_load_settings();
+        $email = !empty($settings['email']) ? sanitize_email($settings['email']) : 'info@example.com';
+
+        return esc_html($email);
+    }
+    add_shortcode('email_address', 'tfm_email_address_shortcode');
+
     // Lead Magnet shortcodes
     function tfm_lead_magnet_image_shortcode($atts = []) {
         $settings = tfm_load_settings();

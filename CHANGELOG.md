@@ -4,6 +4,23 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.60.0
+
+**New `[email_address]` shortcode for mailto links.**
+
+`[email]` renders a complete link, so wrapping it in a mailto link
+(`<a href="mailto:[email]">[email]</a>`) produces a link inside a link with HTML
+in its href. Visitors see one working address next to an invisible empty link.
+The December 2026 hosted-site audit found it on four sites (Academy for Young
+Achievers, Love Mortgage, Vella Haus, and Forever Friends' phone links), after
+the same mistake on the Strand Salon build.
+
+`[email_address]` outputs just the address, so `mailto:[email_address]` and
+link text both work. For phone links the existing `[phone_link]` already gives
+a complete `tel:+1...` value.
+
+---
+
 ## 3.59.0
 
 **Form attribution can carry ad click IDs and reach webhooks.**
