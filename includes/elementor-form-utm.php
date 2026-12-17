@@ -78,13 +78,38 @@ if (!defined('TFM_UTM_TTL_DAYS')) {
  * every site, which is why it is a filterable constant rather than inline text.
  */
 function tfm_form_utm_labels() {
-    return apply_filters('tfm_form_utm_labels', array(
+    $labels = array(
         'utm_source'   => 'UTM Source',
         'utm_medium'   => 'UTM Medium',
         'utm_campaign' => 'UTM Campaign',
         'utm_content'  => 'UTM Content',
         'utm_term'     => 'UTM Term',
-    ));
+    );
+
+    // Ad-platform click IDs, a separate opt-in (3.59.0). Auto-tagged Google,
+    // Meta and Microsoft ads often carry only a click ID and no UTMs, so a CRM
+    // that wants to tell paid from organic needs these as well. Kept separate
+    // because it adds three more lines to every notification, and FranConnect
+    // sites have not asked for them.
+    if (tfm_form_click_ids_enabled()) {
+        $labels['gclid']   = 'Google Ads Click ID';
+        $labels['fbclid']  = 'Facebook Click ID';
+        $labels['msclkid'] = 'Microsoft Ads Click ID';
+    }
+
+    return apply_filters('tfm_form_utm_labels', $labels);
+}
+
+/** Per-site opt-in for the click IDs. Only meaningful with UTM attribution on. */
+function tfm_form_click_ids_enabled() {
+    $settings = function_exists('tfm_load_settings')
+        ? tfm_load_settings()
+        : get_option('tfm_plugin_settings', array());
+
+    $enabled = !empty($settings['elementor_form_click_ids'])
+        || (bool) get_option('tfm_form_click_ids_enabled', false);
+
+    return (bool) apply_filters('tfm_form_click_ids_enabled', $enabled);
 }
 
 /** Per-site opt-in, matching the acceptance module's pattern. */
@@ -213,7 +238,7 @@ add_action('elementor_pro/forms/process', 'tfm_form_utm_fill_declared', 10, 2);
  * content itself is unambiguous.
  *
  * @param array  $fields Email fields: email_to, email_subject, email_content, …
- * @param object $record Elementor Pro Form_Record (unused; values come from the cookie).
+ * @param object $record Elementor Pro Form_Record (read only for the fields the form declares).
  * @return array
  */
 function tfm_form_utm_email_lines($fields, $record) {
@@ -225,6 +250,17 @@ function tfm_form_utm_email_lines($fields, $record) {
     $is_html = $content !== wp_strip_all_tags($content);
     $labels = tfm_form_utm_labels();
     $values = tfm_form_utm_values();
+
+    // A form that declares its own field for a key already shows it through
+    // [all-fields], filled by tfm_form_utm_fill_declared(). Appending it again
+    // would put the same line in the email twice.
+    $declared = (is_object($record) && method_exists($record, 'get')) ? $record->get('fields') : array();
+    if (is_array($declared) && $declared) {
+        $labels = array_diff_key($labels, $declared);
+    }
+    if (!$labels) {
+        return $fields;
+    }
 
     $lines = array();
     foreach ($labels as $key => $label) {

@@ -4,6 +4,29 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.59.0
+
+**Form attribution can carry ad click IDs and reach webhooks.**
+
+Mosquito Authority | Pest Authority and Fitness Machine Technicians asked for UTM
+source, medium, campaign, content and term plus the Google, Meta and Microsoft
+click IDs (`gclid`, `fbclid`, `msclkid`) on every lead, in the LeadConnector
+webhook as well as the Matrix email, so they can tell paid from organic leads.
+
+A new opt-in under Form UTM Attribution, "Also pass ad click IDs", adds the three
+click IDs. They are kept across pages in the same first-party cookie and with the
+same last-touch rule as the UTMs, so a visitor who lands from an ad and converts
+three pages later is still attributed. It is separate from the UTM switch because
+it adds three lines to every notification, and the FranConnect sites have not
+asked for them.
+
+To reach a webhook, a form adds a Hidden field whose ID is the parameter name
+(`utm_source`, `gclid` and so on). The plugin already filled such fields on
+submit; it now also stops appending its own email line for any key the form
+declares, which had shown those values twice in `[all-fields]` emails.
+
+---
+
 ## 3.58.0
 
 **The HTML sitemap stops linking to gated thank-you pages.**

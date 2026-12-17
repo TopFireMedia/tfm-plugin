@@ -272,6 +272,13 @@ function tfm_render_settings_page() {
                                     Pass UTM campaign data through Elementor form notifications
                                 </label>
                                 <p class="description">Records <code>utm_source</code>, <code>utm_medium</code>, <code>utm_campaign</code>, <code>utm_content</code> and <code>utm_term</code> from the landing-page URL in a first-party cookie (last touch, 90 days) and adds them to every form submission as <strong>UTM Source</strong>, <strong>UTM Medium</strong> and so on &mdash; so a CRM that parses <code>Field Name: Value</code> lines, such as FranConnect, attributes the lead correctly even when the visitor browsed several pages before converting. No form changes are needed on bodies that use <code>[all-fields]</code>. Direct traffic sends the labels with empty values.</p>
+                                <p>
+                                    <label>
+                                        <input type="checkbox" name="tfm_plugin_settings[elementor_form_click_ids]" value="1" <?php checked(!empty($settings['elementor_form_click_ids']), true); ?>>
+                                        Also pass ad click IDs (<code>gclid</code>, <code>fbclid</code>, <code>msclkid</code>)
+                                    </label>
+                                </p>
+                                <p class="description">Adds <strong>Google Ads Click ID</strong>, <strong>Facebook Click ID</strong> and <strong>Microsoft Ads Click ID</strong>, kept across pages the same way. To send any of these values to a <strong>webhook</strong> as well as the email, add a Hidden field to the form whose ID is the parameter name (for example <code>utm_source</code> or <code>gclid</code>); the plugin fills it on submit.</p>
                             </td>
                         </tr>
                         <tr>
@@ -2398,6 +2405,7 @@ function tfm_sanitize_settings($input) {
 
     $sanitized['elementor_acceptance_values'] = isset($input['elementor_acceptance_values']);
     $sanitized['elementor_form_utm'] = isset($input['elementor_form_utm']);
+    $sanitized['elementor_form_click_ids'] = isset($input['elementor_form_click_ids']);
 
     // Client-specific CRM parsing subjects. Stored as plain text because they
     // are compared against, and written into, an email subject line — no markup
