@@ -4,6 +4,26 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.61.0
+
+**Agency role, and read-only form submissions for SEO Leads and agencies.**
+
+New **Agency** role (`tfm_agency`, includes/agency-role.php) for client agencies
+that held Administrator accounts. Editor, plus menus, widgets and the Customizer,
+Rank Math's SEO screens and read-only form submissions. No plugins, themes, users,
+`manage_options` (TFM settings, licence screens), Elementor Custom Code, or Rank
+Math General settings, role manager and Content AI.
+
+SEO Leads (role v2) and agencies can open Elementor's own **Submissions** screen,
+view and export submissions, and mark them read. Elementor gates the screen and
+its REST routes on `manage_options`; includes/elementor-submissions-access.php
+re-points the menu entry at `tfm_view_elementor_submissions` and grants
+`manage_options` only while a permitted submissions REST request is served.
+Delete, trash, restore and editing values stay admin-only, and a renamed route
+fails closed. The client CSV export (`tfm_view_form_submissions`) is unchanged.
+
+---
+
 ## 3.60.0
 
 **New `[email_address]` shortcode for mailto links.**

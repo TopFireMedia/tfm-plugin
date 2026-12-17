@@ -6,7 +6,8 @@
  * login for routine fixes (ClickUp 1k5qv5z1urg, Dec 2026). It sits between
  * Editor and Administrator: everything an Editor can do, plus menus and widgets,
  * Rank Math's SEO screens, Elementor Custom Code, clearing Elementor's generated
- * CSS, and a read-only view of the TFM activity log.
+ * CSS, a read-only view of the TFM activity log, and (from 3.61.0) read-only
+ * form submissions via includes/elementor-submissions-access.php.
  *
  * It deliberately does NOT get `manage_options`. Three things the SEO team needs
  * are hard-wired to that capability, and each is handled as narrowly as possible:
@@ -35,7 +36,7 @@ if (!defined('ABSPATH')) {
 }
 
 const TFM_SEO_LEAD_ROLE = 'tfm_seo_lead';
-const TFM_SEO_LEAD_ROLE_VERSION = 1;
+const TFM_SEO_LEAD_ROLE_VERSION = 2;
 const TFM_SEO_CAP_MARKER = 'tfm_seo_lead';
 const TFM_SEO_CAP_ACTIVITY_LOG = 'tfm_view_activity_log';
 const TFM_SEO_CAP_CLEAR_CSS = 'tfm_clear_elementor_cache';
@@ -55,6 +56,7 @@ function tfm_seo_lead_caps() {
         TFM_SEO_CAP_ACTIVITY_LOG     => true,
         TFM_SEO_CAP_CLEAR_CSS        => true,
         TFM_SEO_CAP_CUSTOM_CODE      => true,
+        TFM_CAP_ELEMENTOR_SUBMISSIONS => true, // read-only form submissions (v2, 17 Dec 2026)
     ]);
     // Belt and braces: never let a future Editor change leak these in.
     foreach (['manage_options', 'edit_files', 'edit_plugins', 'edit_themes', 'install_plugins',
