@@ -4,6 +4,25 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.62.0
+
+**Noindexed utility pages are kept out of XML sitemaps.**
+
+The noindex module tags Thank You, Coming Soon and blank pages noindex, and the
+HTML sitemap has skipped them since 3.45.0, but the XML sitemap Google reads was
+still submitting them. On 21 Dec 2026, 10 of 24 live sites listed a noindexed
+Thank You or Coming Soon page there, which Search Console reports as "Submitted
+URL marked noindex" and which exposes the thank-you URL to anything reading the
+file. ClickUp 86bc8bhf2.
+
+includes/page-noindex.php now excludes the same pages from all three sitemap
+providers: WordPress core (`wp_sitemaps_posts_query_args`), Rank Math
+(`rank_math/sitemap/posts_to_exclude`) and Yoast
+(`wpseo_exclude_from_sitemap_by_post_ids`). Same pages, same opt-out filters, so
+the robots tags and the sitemaps cannot disagree. Pages only, never the front page.
+
+---
+
 ## 3.61.0
 
 **Agency role, and read-only form submissions for SEO Leads and agencies.**

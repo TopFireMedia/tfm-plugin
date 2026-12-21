@@ -209,3 +209,67 @@ function tfm_noindex_yoast_robots($robots) {
     return $robots;
 }
 add_filter('wpseo_robots_array', 'tfm_noindex_yoast_robots', 20);
+
+/*
+ * XML sitemaps.
+ *
+ * The robots tags above tell crawlers to ignore a utility page; the XML sitemap
+ * was still submitting it. On 21 Dec 2026, 10 of 24 live sites listed their
+ * noindexed Thank You or Coming Soon page in the sitemap Google reads - which
+ * Search Console reports as "Submitted URL marked noindex", and which hands the
+ * thank-you URL (and any gated download behind it) to anything reading the file.
+ * Same three-surface reasoning as the robots filters: whichever provider is
+ * active builds the sitemap and the others never run.
+ */
+
+/**
+ * IDs of published pages this module noindexes. Pages only, never the front page,
+ * matching tfm_is_noindex_utility_page(). Cached per request.
+ *
+ * @return int[]
+ */
+function tfm_noindex_utility_post_ids() {
+    static $ids = null;
+    if ($ids !== null) {
+        return $ids;
+    }
+    $ids   = array();
+    $front = (int) get_option('page_on_front');
+    $pages = get_posts(array(
+        'post_type'              => 'page',
+        'post_status'            => 'publish',
+        'posts_per_page'         => -1,
+        'fields'                 => 'ids',
+        'no_found_rows'          => true,
+        'update_post_term_cache' => false,
+        'suppress_filters'       => true,
+    ));
+    foreach ($pages as $id) {
+        if ((int) $id !== $front && tfm_is_noindex_utility_post($id)) {
+            $ids[] = (int) $id;
+        }
+    }
+    return $ids;
+}
+
+/** WordPress core sitemaps (wp-sitemap-posts-page-1.xml). */
+add_filter('wp_sitemaps_posts_query_args', function ($args, $post_type) {
+    if ($post_type !== 'page') {
+        return $args;
+    }
+    $exclude = tfm_noindex_utility_post_ids();
+    if ($exclude) {
+        $args['post__not_in'] = array_merge(isset($args['post__not_in']) ? (array) $args['post__not_in'] : array(), $exclude);
+    }
+    return $args;
+}, 20, 2);
+
+/** Rank Math (page-sitemap.xml). Same list its "Exclude Posts" setting feeds. */
+add_filter('rank_math/sitemap/posts_to_exclude', function ($ids) {
+    return array_values(array_unique(array_merge(wp_parse_id_list($ids), tfm_noindex_utility_post_ids())));
+});
+
+/** Yoast (page-sitemap.xml). */
+add_filter('wpseo_exclude_from_sitemap_by_post_ids', function ($ids) {
+    return array_values(array_unique(array_merge(wp_parse_id_list($ids), tfm_noindex_utility_post_ids())));
+});
