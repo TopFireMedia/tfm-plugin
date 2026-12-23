@@ -4,6 +4,26 @@ Running record of all work done on the plugin. Newest first.
 
 ---
 
+## 3.63.0
+
+**Application passwords work for TFM staff accounts even where another plugin disabled them.**
+
+The SEO team publishes through the REST API with application passwords. Wordfence's
+"Disable WordPress application passwords" option, and third-party hardening plugins
+such as Dunn Security, switch them off site-wide. On 22 Dec 2026 that blocked the SEO
+team on Play Street, First Day ABA and WOB. ClickUp 1k5qv5z4hr8.
+
+includes/application-passwords.php runs last on `wp_is_application_passwords_available`.
+If something else returned false, it returns true and then limits
+`wp_is_application_passwords_available_for_user` to TFM staff: a topfiremedia.com email
+address and the `edit_posts` capability. Client and agency accounts stay blocked exactly
+as the other plugin intended. Sites where nothing disabled them are unchanged. Core's
+HTTPS requirement still applies. Wordfence's own setting is not written to, so its
+checkbox can still read "disabled". Opt out per site with the
+`tfm_restore_application_passwords` filter.
+
+---
+
 ## 3.62.0
 
 **Noindexed utility pages are kept out of XML sitemaps.**
